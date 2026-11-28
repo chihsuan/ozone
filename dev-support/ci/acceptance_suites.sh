@@ -19,10 +19,32 @@
 # shellcheck source=dev-support/ci/lib/_script_init.sh
 . dev-support/ci/lib/_script_init.sh
 
+# Longest suites first, since only a limited number of splits run at a time
+SLOW_SUITES="
+upgrade/test.sh
+xcompat/test-new.sh
+ozonesecure/test-ec.sh
+ozone/test.sh
+ozonesecure/test.sh
+ozonesecure-ha/test-sts.sh
+ozonesecure-ha/test-s3a.sh
+ozone-ha/test-hadoop.sh
+ozone-balancer/test-ratis.sh
+ozone-balancer/test-ec.sh
+ozone/test-s3a.sh
+ozone/test-hadoop.sh
+ozonesecure-ha/test-haproxy-s3g.sh
+ozonesecure/test-hadoop.sh
+ozonesecure-ha/test.sh
+"
+
 cd hadoop-ozone/dist/src/main/compose
-SUITES=$(find . -mindepth 2 -maxdepth 2 -name 'test*.sh' | cut -c3- \
+ALL_SUITES=$(find . -mindepth 2 -maxdepth 2 -name 'test*.sh' | cut -c3- \
   | grep -Fv -e 'testlib.sh' -e 'test-failures' \
   | sort)
+FIRST=$(echo "${SLOW_SUITES}" | grep -Fx -f <(echo "${ALL_SUITES}"))
+SUITES=$(echo "${ALL_SUITES}" | grep -Fxv -f <(echo "${FIRST}"))
+SUITES="${FIRST} ${SUITES}"
 VERSIONS=$(grep '^old_versions=' xcompat/lib.sh \
   | cut -f2 -d'"')
 
