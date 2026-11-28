@@ -1,0 +1,50 @@
+# Experiment: compare build time of serial vs parallel Maven builds
+name: build-timing
+on:
+  push:
+    branches:
+      - build-parallel-timing
+permissions:
+  contents: read
+env:
+  MAVEN_ARGS: --batch-mode --settings ${{ github.workspace }}/dev-support/ci/maven-settings.xml -Ddevelocity.user.config=${{ github.workspace }}/.mvn/develocity-asf.xml
+  MAVEN_OPTS: -Daether.connector.http.connectionMaxTtl=25 -Daether.connector.http.retryHandler.count=5 -Daether.connector.http.retryHandler.intervalMax=30000
+jobs:
+  build:
+    name: build (${{ matrix.threads || 'serial' }}, ${{ matrix.rep }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        threads: ['', '-T 1C', '-T 2C']
+        rep: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: rm -fr .git
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/.pnpm-store
+          key: ${{ runner.os }}-pnpm-${{ hashFiles('**/pnpm-lock.yaml') }}
+          restore-keys: |
+            ${{ runner.os }}-pnpm-
+      - uses: ./.github/actions/setup-java-with-cache
+        with:
+          java-version: 25
+      - name: Build
+        env:
+          THREADS: ${{ matrix.threads }}
+        run: |
+          nproc
+          free -g
+          start=$(date +%s)
+          # shellcheck disable=SC2086
+          hadoop-ozone/dev-support/checks/build.sh -Pdist -Psrc -Dmaven.javadoc.skip=true -Drocks_tools_native $THREADS
+          echo "BUILD_SECONDS=$(( $(date +%s) - start ))"
+      - name: Check outputs
+        run: |
+          ls -la hadoop-ozone/dist/target/*.tar.gz
+          find . -name 'ozone-filesystem-hadoop3-*.jar' -path '*/target/*' -exec ls -la {} \;
