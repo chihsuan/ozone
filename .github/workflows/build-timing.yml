@@ -3,7 +3,7 @@ name: build-timing
 on:
   push:
     branches:
-      - build-parallel-timing
+      - build-parallel-timing-2
 permissions:
   contents: read
 env:
@@ -17,8 +17,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        threads: ['', '-T 1C', '-T 2C']
-        rep: [1, 2, 3]
+        threads: ['', '-T 1C']
+        rep: [1, 2, 3, 4, 5, 6]
     steps:
       - uses: actions/checkout@v7
         with:
