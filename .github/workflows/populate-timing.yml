@@ -1,0 +1,49 @@
+# Experiment: compare populate-cache serial vs parallel (time and downloaded files)
+name: populate-timing
+on:
+  push:
+    branches:
+      - exp-compile-populate-parallel
+permissions:
+  contents: read
+env:
+  BUILD_ARGS: "-Pdist -Psrc -Dmaven.javadoc.skip=true -Drocks_tools_native"
+  JAVA_VERSION: 25
+  MAVEN_ARGS: --batch-mode --settings ${{ github.workspace }}/dev-support/ci/maven-settings.xml -Ddevelocity.user.config=${{ github.workspace }}/.mvn/develocity-asf.xml
+  MAVEN_OPTS: -Daether.connector.http.connectionMaxTtl=25 -Daether.connector.http.retryHandler.count=5 -Daether.connector.http.retryHandler.intervalMax=30000
+jobs:
+  populate:
+    name: populate (${{ matrix.threads || 'serial' }}, ${{ matrix.rep }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        threads: ['', '-T 1C']
+        rep: [1, 2]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 25
+      - name: Populate
+        env:
+          THREADS: ${{ matrix.threads }}
+        run: |
+          start=$(date +%s)
+          # shellcheck disable=SC2086
+          dev-support/ci/populate-cache.sh $THREADS
+          echo "POPULATE_SECONDS=$(( $(date +%s) - start ))"
+      - name: List repo
+        run: |
+          rm -fr ~/.m2/repository/org/apache/ozone
+          cd ~/.m2/repository && find . -type f -not -name '*.lastUpdated' -not -name '_remote.repositories' -not -name 'resolver-status.properties' | sort > ~/m2-files.txt
+          wc -l ~/m2-files.txt
+          du -sb ~/.m2/repository
+      - uses: actions/upload-artifact@v7
+        with:
+          name: m2-files-${{ matrix.threads && 'parallel' || 'serial' }}-${{ matrix.rep }}
+          path: ~/m2-files.txt
