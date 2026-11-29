@@ -1,0 +1,53 @@
+# Licensed to the Apache Software Foundation (ASF) under one or more
+# contributor license agreements.  See the NOTICE file distributed with
+# this work for additional information regarding copyright ownership.
+# The ASF licenses this file to You under the Apache License, Version 2.0
+# (the "License"); you may not use this file except in compliance with
+# the License.  You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+# Experiment: compare compile check time on macOS, serial vs parallel
+name: compile-timing
+on:
+  push:
+    branches:
+      - exp-compile-macos-timing
+permissions:
+  contents: read
+env:
+  JAVA_VERSION: 25
+  MAVEN_ARGS: --batch-mode --settings ${{ github.workspace }}/dev-support/ci/maven-settings.xml -Ddevelocity.user.config=${{ github.workspace }}/.mvn/develocity-asf.xml
+  MAVEN_OPTS: -Daether.connector.http.connectionMaxTtl=25 -Daether.connector.http.retryHandler.count=5 -Daether.connector.http.retryHandler.intervalMax=30000
+jobs:
+  compile:
+    name: compile (${{ matrix.threads || 'serial' }}, ${{ matrix.rep }})
+    runs-on: macos-15
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        threads: ['', '-T 1C']
+        rep: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-java-with-cache
+        with:
+          java-version: 21
+      - name: Compile
+        env:
+          THREADS: ${{ matrix.threads }}
+        run: |
+          sysctl -n hw.ncpu hw.memsize
+          start=$(date +%s)
+          # shellcheck disable=SC2086
+          hadoop-ozone/dev-support/checks/compile.sh -Pdist -DskipRecon -Dmaven.javadoc.failOnWarnings -Dozone.java.version.server=21 $THREADS
+          echo "BUILD_SECONDS=$(( $(date +%s) - start ))"
