@@ -1,0 +1,64 @@
+# Licensed to the Apache Software Foundation (ASF) under one or more
+# contributor license agreements.  See the NOTICE file distributed with
+# this work for additional information regarding copyright ownership.
+# The ASF licenses this file to You under the Apache License, Version 2.0
+# (the "License"); you may not use this file except in compliance with
+# the License.  You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+# Experiment: how often protolock fails with "Text file busy" in parallel builds
+name: protolock-race
+on:
+  push:
+    branches:
+      - exp-protolock-race
+permissions:
+  contents: read
+env:
+  JAVA_VERSION: 25
+  MAVEN_ARGS: --batch-mode --settings ${{ github.workspace }}/dev-support/ci/maven-settings.xml
+  MAVEN_OPTS: -Daether.connector.http.connectionMaxTtl=25 -Daether.connector.http.retryHandler.count=5 -Daether.connector.http.retryHandler.intervalMax=30000
+jobs:
+  loop:
+    name: loop (${{ matrix.rep }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        rep: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-java-with-cache
+      - name: Loop
+        run: |
+          nproc
+          ok=0
+          busy=0
+          other=0
+          for i in $(seq 1 15); do
+            if ./mvnw -T 1C -DskipTests -DskipShade -DskipRecon \
+                -pl :hdds-interface-server,:hdds-interface-admin,:ozone-interface-client -am \
+                clean verify > "iter-$i.log" 2>&1; then
+              ok=$((ok + 1))
+              echo "iter $i ok"
+            elif grep -q "Text file busy" "iter-$i.log"; then
+              busy=$((busy + 1))
+              echo "iter $i TEXT_FILE_BUSY"
+              grep "Text file busy" "iter-$i.log" | head -2
+            else
+              other=$((other + 1))
+              echo "iter $i OTHER_FAILURE"
+              grep "ERROR" "iter-$i.log" | head -5
+            fi
+          done
+          echo "RESULT ok=$ok busy=$busy other=$other"
