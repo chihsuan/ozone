@@ -1,0 +1,62 @@
+# Licensed to the Apache Software Foundation (ASF) under one or more
+# contributor license agreements.  See the NOTICE file distributed with
+# this work for additional information regarding copyright ownership.
+# The ASF licenses this file to You under the Apache License, Version 2.0
+# (the "License"); you may not use this file except in compliance with
+# the License.  You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+# Experiment: Recon task status right after triggered OM DB sync
+name: recon-taskstatus-race
+on:
+  push:
+    branches:
+      - exp-recon-taskstatus-race
+permissions:
+  contents: read
+env:
+  JAVA_VERSION: 25
+  MAVEN_ARGS: --batch-mode --settings ${{ github.workspace }}/dev-support/ci/maven-settings.xml
+  MAVEN_OPTS: -Daether.connector.http.connectionMaxTtl=25 -Daether.connector.http.retryHandler.count=5 -Daether.connector.http.retryHandler.intervalMax=30000
+jobs:
+  loop:
+    name: loop (${{ matrix.rep }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        rep: [1, 2]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-java-with-cache
+      - name: Build
+        run: ./mvnw -T 1C -DskipTests -DskipShade -DskipRecon clean install
+      - name: Start cluster
+        run: |
+          cd hadoop-ozone/dist/target/ozone-*-SNAPSHOT
+          cp "${GITHUB_WORKSPACE}/.github/exp/recon_race.py" .
+          cd compose/ozone
+          export OZONE_DATANODES=3
+          ./run.sh -d
+          docker compose exec -T scm ozone admin safemode wait -t 300
+      - name: Loop
+        run: |
+          cd hadoop-ozone/dist/target/ozone-*-SNAPSHOT/compose/ozone
+          docker compose exec -T scm python3 /opt/hadoop/recon_race.py 200
+      - name: Recon log
+        if: always()
+        run: |
+          cd hadoop-ozone/dist/target/ozone-*-SNAPSHOT/compose/ozone
+          docker compose logs recon > recon.log 2>&1 || true
+          grep -E 'ERROR|WARN.*(fail|Fail)|reinitializ' recon.log | tail -30 || true
+          docker compose down -v
