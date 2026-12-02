@@ -199,7 +199,7 @@ Verify exclude command CLI for Container Balancer
 
     Datanode Recommission ${uuid}
 
-    Run Container Balancer Excluding All Containers
+    Run Container Balancer
 
     Wait Finish Of Balancing
 
