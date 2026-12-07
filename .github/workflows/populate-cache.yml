@@ -81,7 +81,7 @@ jobs:
         uses: apache/infrastructure-actions/stash/restore@restore/v1
         with:
           path: ~/.cache/ozone/maven-repo
-          key: hadoop-${{ env.HADOOP_VERSION }}-deps
+          key: hadoop-${{ env.HADOOP_VERSION }}-deps-final17977
           lookup-only: true
 
       - name: Restore Hadoop
@@ -123,7 +123,7 @@ jobs:
         uses: apache/infrastructure-actions/stash/save@save/v1
         with:
           path: ~/.cache/ozone/maven-repo
-          key: hadoop-${{ env.HADOOP_VERSION }}-deps
+          key: hadoop-${{ env.HADOOP_VERSION }}-deps-final17977
           retention-days: 90
 
       - name: Restore Ranger
