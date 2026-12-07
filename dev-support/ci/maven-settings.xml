@@ -73,5 +73,12 @@
       <url>https://repo.spring.io/plugins-release</url>
       <blocked>true</blocked>
     </mirror>
+    <mirror>
+      <id>block-non-central</id>
+      <mirrorOf>external:*,!central</mirrorOf>
+      <name>Block access to repositories other than Maven Central</name>
+      <url>https://repo.maven.apache.org/blocked</url>
+      <blocked>true</blocked>
+    </mirror>
   </mirrors>
 </settings>

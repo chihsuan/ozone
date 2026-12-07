@@ -67,7 +67,7 @@ runs:
       id: cache-key
       shell: bash
       run: >
-        echo "value=maven-repo-${{ hashFiles(
+        echo "value=maven-repo-expallow-expallow-${{ hashFiles(
             '**/pom.xml',
             '.mvn/extensions.xml',
             'dev-support/ci/populate-cache.sh'
@@ -135,7 +135,7 @@ runs:
         path: |
           ~/.m2/repository/*/*/*
           !~/.m2/repository/org/apache/ozone
-        key: maven-repo-
+        key: maven-repo-expallow-
 
     - name: Any hit?
       id: any-hit

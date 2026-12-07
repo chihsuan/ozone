@@ -105,7 +105,7 @@ jobs:
         uses: apache/infrastructure-actions/stash/restore@restore/v1
         with:
           path: ~/.cache/ozone/maven-repo
-          key: hadoop-${{ env.HADOOP_VERSION }}-deps
+          key: hadoop-${{ env.HADOOP_VERSION }}-deps-expallow
 
       - name: Fetch Hadoop AWS dependencies
         if: steps.restore-hadoop-deps.outputs.stash-hit != 'true'
@@ -121,7 +121,7 @@ jobs:
         uses: apache/infrastructure-actions/stash/save@save/v1
         with:
           path: ~/.cache/ozone/maven-repo
-          key: hadoop-${{ env.HADOOP_VERSION }}-deps
+          key: hadoop-${{ env.HADOOP_VERSION }}-deps-expallow
           retention-days: 90
 
       - name: Restore Ranger
