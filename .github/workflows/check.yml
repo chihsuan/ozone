@@ -256,7 +256,7 @@ jobs:
         uses: apache/infrastructure-actions/stash/restore@restore/v1
         with:
           path: ~/.cache/ozone/maven-repo
-          key: hadoop-${{ env.HADOOP_VERSION }}-deps
+          key: hadoop-${{ env.HADOOP_VERSION }}-deps-expblock
 
       - name: Restore Ranger
         id: restore-ranger
