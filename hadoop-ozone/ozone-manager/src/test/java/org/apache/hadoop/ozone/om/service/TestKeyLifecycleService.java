@@ -184,7 +184,7 @@ class TestKeyLifecycleService extends OzoneTestBase {
   private static final AtomicInteger OBJECT_ID_COUNTER = new AtomicInteger();
   private static final int KEY_COUNT = 2;
   private static final int EXPIRE_SECONDS = 2;
-  private static final int SERVICE_INTERVAL = 300;
+  private static final int SERVICE_INTERVAL = 50;
   private static final int WAIT_CHECK_INTERVAL = 50;
 
   private OzoneConfiguration conf;
@@ -1182,9 +1182,11 @@ class TestKeyLifecycleService extends OzoneTestBase {
         writeClient.addAcl(dirObj, OzoneAcl.of(IAccessAuthorizer.ACLIdentityType.USER, "user1", ACCESS,
             IAccessAuthorizer.ACLType.READ));
       }
+      // Hold the next scan at its start, otherwise it deletes the changed directory before the assertions below
+      FaultInjectorImpl nextTaskStart = new FaultInjectorImpl();
+      installInjectors(nextTaskStart, beforeDelete, new FaultInjectorImpl());
       beforeDelete.release();
-      GenericTestUtils.waitFor(() -> keyLifecycleService.status().getRunningBucketsList().isEmpty(),
-          WAIT_CHECK_INTERVAL, 10000);
+      nextTaskStart.awaitPaused(10000);
 
       assertThat(logCapturer.getOutput()).contains("DeleteKey request failed for directory " + volumeName + "/" +
           bucketName + "/" + dirName + ", status: " + expectedStatus);
@@ -2865,8 +2867,8 @@ class TestKeyLifecycleService extends OzoneTestBase {
       long initialDeletedKeyCount = getDeletedKeyCount();
       long initialKeyCount = getKeyCount(bucketLayout);
       long initialRenamedKeyCount = metrics.getNumKeyRenamed().value();
-      final int keyCount = 100;
-      final int maxListSize = 20;
+      final int keyCount = 25;
+      final int maxListSize = 5;
       keyLifecycleService.setKeyDeleteBatchSize(maxListSize);
       // create keys
       List<OmKeyArgs> keyList =
@@ -3177,7 +3179,7 @@ class TestKeyLifecycleService extends OzoneTestBase {
       ZonedDateTime date = ZonedDateTime.now(ZoneOffset.UTC);
       installInjectors(new FaultInjectorImpl(), new FaultInjectorImpl());
       createLifecyclePolicy(volumeName, bucketName, FILE_SYSTEM_OPTIMIZED, "", null, date.toString(), true);
-      Thread.sleep(SERVICE_INTERVAL + 100);
+      Thread.sleep(400);
       
       // Verify service is running and processing the bucket
       status = om.getLifecycleServiceStatus();
@@ -3758,7 +3760,7 @@ class TestKeyLifecycleService extends OzoneTestBase {
       createLifecyclePolicy(volumeName, bucketName, OBJECT_STORE, Collections.singletonList(tagRule));
 
       // Wait long enough for the service to run at least once.
-      Thread.sleep(SERVICE_INTERVAL * 2);
+      Thread.sleep(600);
 
       // Orphan MPU must remain: the tag rule cannot evaluate without open key metadata.
       String orphanKey = metadataManager.getMultipartKey(volumeName, bucketName,
@@ -3845,7 +3847,7 @@ class TestKeyLifecycleService extends OzoneTestBase {
       assertThrows(OMException.class, () -> writeClient.getBucketInfo(volumeName, bucketName));
       injector.resume();
 
-      Thread.sleep(SERVICE_INTERVAL);
+      Thread.sleep(300);
       assertEquals(initialDeletedKeyCount, getDeletedKeyCount());
       String logString = log.getOutput();
       deleteLifecyclePolicy(volumeName, bucketName);
