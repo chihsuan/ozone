@@ -298,6 +298,17 @@ jobs:
             --reactor-root "$GITHUB_WORKSPACE" \
             --output "${distributions[0]}.jar-index.json"
 
+      - name: "Experiment: identify packaged JARs via module boms"
+        if: ${{ inputs.script == 'build' && !failure() && !cancelled() }}
+        run: |
+          dist=$(find hadoop-ozone/dist/target -mindepth 1 -maxdepth 1 -type d -name 'ozone-[0-9]*')
+          m2_rc=0
+          python3 hadoop-ozone/dev-support/checks/bin-license.py index --distribution "$dist" \
+            --repository "$HOME/.m2/repository" --output /tmp/m2-only-index.json > /tmp/m2-only.log 2>&1 || m2_rc=$?
+          cat /tmp/m2-only.log
+          python3 dev-support/ci/exp_bom_lookup.py "$GITHUB_WORKSPACE" "$dist" "$dist.jar-index.json" "$m2_rc" \
+            | tee -a "$GITHUB_STEP_SUMMARY"
+
       - name: Execute post-failure steps
         if: ${{ failure() && inputs.post-failure }}
         run: |
