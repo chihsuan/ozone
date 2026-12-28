@@ -275,6 +275,7 @@ jobs:
       DEVELOCITY_ACCESS_KEY: ${{ secrets.DEVELOCITY_ACCESS_KEY }}
     with:
       java-version: ${{ needs.build-info.outputs.java-version }}
+      needs-ozone-binary-tarball: true
       needs-ozone-repo: true
       script: license
       sha: ${{ needs.build-info.outputs.sha }}
