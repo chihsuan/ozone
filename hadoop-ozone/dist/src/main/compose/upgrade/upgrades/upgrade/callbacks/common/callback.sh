@@ -50,6 +50,8 @@ with_this_version_pre_finalized() {
 
   generate new1 "$CLIENT"
   validate new1 "$CLIENT"
+  # Experiment: a request type the old version does not know, written before finalization
+  execute_robot_test "$CLIENT" -N "${OUTPUT_NAME}-bucket-tagging" -v PREFIX:new1 upgrade/bucket-tagging.robot
 
   validate overwrite "$CLIENT"
   # HDDS-6261: overwrite the same keys intentionally
