@@ -1888,6 +1888,7 @@ public abstract class OmSnapshotTests {
     for (int i = 0; i < 5; i++) {
       createFileKeyWithPrefix(bucket2, keyPrefix);
     }
+    ozoneManager.awaitDoubleBufferFlush();
     flushKeyTable(); // 1.sst 2.sst
     assertEquals(2, (getKeyTableSstFiles().size() - keyTableSize));
     for (int i = 0; i < 5; i++) {
