@@ -2067,7 +2067,7 @@ public abstract class OmSnapshotTests {
         OmSnapshotManager.getSnapshotPath(ozoneManager.getConfiguration(),
             snapshotInfo, 0) + OM_KEY_PREFIX + "CURRENT";
     GenericTestUtils
-        .waitFor(() -> new File(snapshotDirName).exists(), 1000, 120000);
+        .waitFor(() -> new File(snapshotDirName).exists(), 100, 120000);
     return snapshotKeyPrefix;
   }
 
