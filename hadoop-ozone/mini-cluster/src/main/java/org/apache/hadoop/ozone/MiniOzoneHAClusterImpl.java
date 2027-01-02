@@ -693,6 +693,7 @@ public class MiniOzoneHAClusterImpl extends MiniOzoneClusterImpl {
       // way in SCM start it uses internal service id to find it's service id.
       conf.set(ScmConfigKeys.OZONE_SCM_SERVICE_IDS_KEY, scmServiceId);
       conf.set(ScmConfigKeys.OZONE_SCM_DEFAULT_SERVICE_ID, scmServiceId);
+      conf.setIfUnset(ScmConfigKeys.OZONE_SCM_HA_RATIS_SERVER_RPC_FIRST_ELECTION_TIMEOUT, "1s");
       String scmNodesKey = ConfUtils.addKeySuffixes(
           ScmConfigKeys.OZONE_SCM_NODES_KEY, scmServiceId);
       StringBuilder scmNodesKeyValue = new StringBuilder();
